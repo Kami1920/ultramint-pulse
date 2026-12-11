@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Ultramint Pulse Live — live monitor for ULTRAMINT Social markets with personal threshold alerts. No signup, no install.">
+<title>Ultramint Pulse Live — ULTRAMINT Social markets monitor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%94%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0b0f17; --card:#131a26; --card2:#0f1520; --line:#233043;
+  --txt:#e8eef7; --mut:#8fa0b8; --acc:#4f8cff; --ok:#2fbf71; --warn:#f5b544; --hot:#ff5d5d;
+  --rad:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 500px at 50% -10%,#16233a 0%,var(--bg) 60%);
+  color:var(--txt);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Vazirmatn","Noto Sans Arabic",sans-serif;
+  font-size:clamp(14px,2.5vw,16px); line-height:1.6;
+  min-height:100vh;
+}
+.wrap{max-width:880px;margin:0 auto;padding:clamp(12px,3vw,24px)}
+/* header */
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.brand{font-size:clamp(18px,4.5vw,24px);font-weight:800;letter-spacing:.2px}
+.brand .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);margin-inline-start:8px;box-shadow:0 0 0 4px rgba(47,191,113,.15);vertical-align:middle}
+.brand .dot.err{background:var(--hot);box-shadow:0 0 0 4px rgba(255,93,93,.15)}
+.brand .dot.stale{background:var(--warn);box-shadow:0 0 0 4px rgba(245,181,68,.15)}
+.spacer{flex:1}
+.btn{
+  background:var(--card);border:1px solid var(--line);color:var(--txt);
+  border-radius:10px;padding:7px 13px;cursor:pointer;font-size:.9em;font-family:inherit;
+}
+.btn:hover{border-color:var(--acc)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.btn.ghost{background:transparent}
+select,input[type=text],input[type=number]{
+  background:var(--card);border:1px solid var(--line);color:var(--txt);
+  border-radius:10px;padding:7px 11px;font-size:.9em;font-family:inherit;max-width:100%;
+}
+.updated{color:var(--mut);font-size:.85em}
+.statusrow{display:flex;gap:8px;align-items:center;width:100%;flex-wrap:wrap}
+.pill{font-size:.78em;border-radius:999px;padding:2px 10px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.pill.live{color:var(--ok);border-color:rgba(47,191,113,.5)}
+.pill.snap{color:var(--warn);border-color:rgba(245,181,68,.5)}
+.diaglist{font-size:.85em;color:var(--mut);display:flex;flex-direction:column;gap:4px;font-variant-numeric:tabular-nums;word-break:break-word}
+.diaglist b.ok{color:var(--ok)}
+.diaglist b.no{color:var(--hot)}
+/* setup card */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:clamp(12px,3vw,18px);margin-bottom:14px}
+.setup{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.setup label{color:var(--mut);font-size:.9em}
+#thr{width:74px;font-weight:800;text-align:center;font-size:1.1em}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--acc)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.85em;color:var(--mut)}
+.chip b{color:var(--txt)}
+.chip.hot b{color:var(--hot)}
+/* controls */
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.controls input[type=text]{flex:1;min-width:150px}
+/* market cards */
+#list{display:grid;gap:12px}
+@media(min-width:900px){#list{grid-template-columns:1fr 1fr}}
+.mkt{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:14px 16px;position:relative;transition:border-color .3s}
+.mkt.hot{border-color:rgba(255,93,93,.6);box-shadow:0 0 14px rgba(255,93,93,.08) inset}
+.badge{position:absolute;top:-9px;inset-inline-start:12px;background:var(--hot);color:#fff;font-size:.72em;font-weight:800;border-radius:999px;padding:1px 10px}
+.mkt h3{margin:0 0 2px;font-size:1em;font-weight:700;line-height:1.45}
+.meta{color:var(--mut);font-size:.8em;margin-bottom:10px;display:flex;gap:10px;flex-wrap:wrap}
+.meta a{color:var(--acc);text-decoration:none;white-space:nowrap}
+.out{display:flex;align-items:center;gap:10px;margin:7px 0}
+.out .lbl{flex:0 0 34%;font-size:.88em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.out .bar{flex:1;height:9px;border-radius:99px;background:#1c2636;overflow:hidden}
+.out .fill{height:100%;border-radius:99px;background:var(--acc);transition:width .6s ease}
+.out.warn .fill{background:var(--warn)}
+.out.hotrow .fill{background:var(--hot)}
+.out .pct{flex:0 0 58px;text-align:end;font-weight:800;font-variant-numeric:tabular-nums}
+.out.hotrow .pct{color:var(--hot)}
+/* alerts feed */
+details.feed{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);margin-bottom:14px}
+details.feed summary{cursor:pointer;padding:11px 16px;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
+details.feed summary::after{content:"▾";margin-inline-start:auto;color:var(--mut)}
+details.feed[open] summary::after{content:"▴"}
+.feedbody{padding:0 16px 12px}
+.feeditem{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:.9em}
+.feeditem time{color:var(--mut);flex:0 0 auto;font-variant-numeric:tabular-nums}
+.feedempty{color:var(--mut);font-size:.9em;padding:6px 0}
+/* toast */
+#toasts{position:fixed;bottom:14px;inset-inline-start:14px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:min(420px,92vw)}
+.toast{background:#1d2738;border:1px solid var(--hot);border-radius:12px;padding:11px 14px;font-size:.9em;box-shadow:0 6px 24px rgba(0,0,0,.5);animation:pop .3s ease}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+/* banners */
+.banner{border-radius:12px;padding:10px 14px;font-size:.9em;margin-bottom:14px;display:none}
+.banner.show{display:block}
+.banner.err{background:rgba(255,93,93,.12);border:1px solid rgba(255,93,93,.5);color:#ffb3b3}
+.banner.info{background:rgba(79,140,255,.1);border:1px solid rgba(79,140,255,.4);color:#b9d0ff}
+.skeleton{border:1px solid var(--line);border-radius:var(--rad);padding:16px;color:var(--mut);text-align:center;font-size:.9em}
+footer{color:var(--mut);font-size:.8em;margin-top:22px;line-height:1.8}
+footer a{color:var(--acc)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand">🔔 <span id="t_title">ضربان اولترامینت</span><span class="dot" id="livedot"></span></div>
+  <div class="spacer"></div>
+  <button class="btn ghost" id="langbtn">EN</button>
+  <select id="interval" title="refresh interval">
+    <option value="15">15s</option>
+    <option value="30" selected>30s</option>
+    <option value="60">60s</option>
+  </select>
+  <button class="btn" id="refreshbtn">⟳</button>
+  <div class="statusrow"><span class="pill snap" id="connpill">…</span><span class="updated" id="updated">…</span></div>
+</header>
+
+<div class="banner err" id="errbox"></div>
+<div class="banner info" id="offlinebox"></div>
+
+<div class="card setup">
+  <label for="thr"><span id="t_thr">آستانه هشدار</span> %</label>
+  <input type="number" id="thr" min="1" max="99" value="70">
+  <input type="range" id="thrRange" min="5" max="95" value="70" aria-label="threshold slider">
+  <button class="btn primary" id="notifbtn">🔔 <span id="t_notif">فعال‌سازی هشدار مرورگر</span></button>
+  <div class="chips">
+    <span class="chip"><span id="t_livemarkets">بازارهای زنده</span>: <b id="nLive">–</b></span>
+    <span class="chip hot"><span id="t_above">بالای آستانه</span>: <b id="nAbove">–</b></span>
+  </div>
+</div>
+
+<details class="feed" id="feedbox">
+  <summary>🚨 <span id="t_feed">هشدارهای اخیر</span></summary>
+  <div class="feedbody">
+    <div id="feed"></div>
+    <button class="btn ghost" id="clearfeed" style="margin-top:6px"><span id="t_clear">Clear</span></button>
+  </div>
+</details>
+
+<details class="feed" id="diagbox">
+  <summary>🔌 <span id="t_diag">Connection diagnostics</span></summary>
+  <div class="feedbody">
+    <div id="diag" class="diaglist"><span class="feedempty" id="diaghint"></span></div>
+    <button class="btn" id="diagbtn" style="margin-top:8px"><span id="t_diagbtn">Test connection now</span></button>
+  </div>
+</details>
+
+<div class="controls">
+  <input type="text" id="search" placeholder="🔎">
+  <select id="sort">
+    <option value="prob" id="t_sortprob">بیشترین احتمال</option>
+    <option value="close" id="t_sortclose">نزدیک به پایان</option>
+    <option value="active" id="t_sortactive">پرتراکنش‌ترین</option>
+  </select>
+  <button class="btn" id="fAll"></button>
+  <button class="btn ghost" id="fHot"></button>
+</div>
+
+<div id="list"><div class="skeleton" id="skel">…</div></div>
+
+<footer>
+  <div id="t_disclaimer"></div>
+  <div style="margin-top:6px">Ultramint Pulse Live · <a href="https://ultramint.xyz" target="_blank" rel="noopener">ultramint.xyz</a> · <span id="apiNote"></span></div>
+</footer>
+
+</div>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+/* ============ config & i18n ============ */
+const API = "https://api.ultramint.xyz";
+const MARKET_URL = "https://ultramint.xyz/ultramarket/";
+/* built-in snapshot (Dec 3, 2026) — the board is never blank even without a working proxy */
+const FALLBACK = { markets: [
+ {t:"Will HYPE outperform LIT over the next 30 days?",s:"will-hype-outperform-lit-over-the-next-30-days-1b2c940a",o:[{l:"Yes",p:.603},{l:"No",p:.397}],tr:1,u:1,c:1798652774000},
+ {t:"Will ETH reach $1,750 by December 6, 2026?",s:"will-eth-reach-1-750-by-december-6-2026",o:[{l:"Yes",p:.161},{l:"No",p:.839}],tr:5,u:5,c:1796601606000},
+ {t:"Will Rockstar Games launch Grand Theft Auto VI on PC by January 15, 2027?",s:"will-rockstar-games-launch-grand-theft-auto-vi-on-pc-by-janu",o:[{l:"Yes",p:.251},{l:"No",p:.749}],tr:5,u:4,c:1800057605000},
+ {t:"Will the online mode for Grand Theft Auto VI launch before December 31, 2026?",s:"will-the-online-mode-for-grand-theft-auto-vi-launch-before-d-ac388bf5",o:[{l:"Yes",p:.374},{l:"No",p:.626}],tr:2,u:2,c:1798675204000},
+ {t:"Will Chainlink CCIP secure more than $100 billion in cross-chain value by December 31, 2026?",s:"will-chainlink-ccip-secure-more-than-100-billion-in-cross-ch",o:[{l:"Yes",p:.5},{l:"No",p:.5}],tr:0,u:0,c:1798761606000},
+ {t:"Will reports confirm that SpaceX and Tesla complete a merger by December 31, 2026 at 23:59:59 UTC?",s:"will-reports-confirm-that-spacex-and-tesla-complete-a-merger",o:[{l:"Yes",p:.136},{l:"No",p:.864}],tr:6,u:6,c:1798761606000},
+ {t:"Will Cristiano Ronaldo score his 1,000th official career goal before Al-Nassr's winter break begins on December 20, 2026?",s:"will-cristiano-ronaldo-score-his-1-000th-official-career-goa",o:[{l:"Yes",p:.138},{l:"No",p:.862}],tr:29,u:28,c:1797724809000},
+ {t:"Will Euclid Protocol launch its full Public Mainnet before December 31, 2026?",s:"will-euclid-protocol-launch-its-full-public-mainnet-before-d",o:[{l:"Yes",p:.383},{l:"No",p:.617}],tr:22,u:17,c:1798675208000},
+ {t:"Will there be a crypto hack of $100M+ in the next 3 months?",s:"will-there-be-a-crypto-hack-of-100m-in-the-next-3-months-b464c6fa",o:[{l:"Yes",p:.386},{l:"No",p:.614}],tr:26,u:20,c:1801822662000}
+]};
+const LS = {
+  lang: "pulse.lang", thr: "pulse.threshold", prev: "pulse.prev",
+  feed: "pulse.feed", interval: "pulse.interval", notif: "pulse.notif",
+  relay: "pulse.relay"
+};
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+const I18N = {
+  fa: {
+    title: "ضربان اولترامینت", langBtn: "EN",
+    thr: "آستانه هشدار", notif: "فعال‌سازی هشدار مرورگر", notifOn: "هشدار فعال است ✓",
+    notifDenied: "مرورگر اجازه نداد — هشدار داخل صفحه فعال می‌ماند",
+    notifUnsupported: "این مرورگر نوتیف ندارد — هشدار داخل صفحه فعال است",
+    livemarkets: "بازارهای زنده", above: "بالای آستانه",
+    feed: "هشدارهای اخیر", clear: "پاک کردن", feedEmpty: "هنوز هشداری ثبت نشده.",
+    searchPh: "🔎 جستجو در بازارها…",
+    sortprob: "بیشترین احتمال", sortclose: "نزدیک به پایان", sortactive: "پرتراکنش‌ترین",
+    fAll: "همه", fHot: "🔥 بالای آستانه",
+    hotBadge: "🔥 بالای آستانه",
+    traders: "معامله‌گر", trades: "تراکنش", closesIn: "پایان تا {v}",
+    loading: "در حال دریافت بازارهای زنده…",
+    error: "دریافت داده ناموفق بود — دوباره تلاش می‌کنیم…",
+    offlineNote: "اتصال زنده برقرار نشد — نمایش اسنپ‌شات داخلی (۳ دسامبر ۲۰۲۶). صفحه همچنان خودکار تلاش می‌کند و با وصل‌شدن، داده‌ها زنده می‌شوند.",
+    liveVia: "زنده · از طریق {r}",
+    snapMode: "اسنپ‌شات · در حال تلاش ({n})",
+    diagTitle: "عیب‌یابی اتصال", diagBtn: "تست اتصال همین حالا", diagRunning: "در حال تست رله‌ها…",
+    diagHint: "نشان می‌دهد صفحه از کدام رله به API عمومی اولترامینت وصل می‌شود. اگر همه ✗ باشند یعنی شبکه‌ی فعلی رله‌ها را بلاک کرده و تا وصل‌شدن، اسنپ‌شات داخلی نمایش داده می‌شود.",
+    stale: "داده قدیمی است — اتصال را چک کنید",
+    updatedAgo: "آخرین به‌روزرسانی: {v} پیش", updating: "در حال به‌روزرسانی…",
+    sec: "ثانیه", min: "دقیقه", hour: "ساعت", day: "روز",
+    crossToast: "🔥 «{name}» از آستانه‌ی {thr}٪ عبور کرد — حالا {now}٪",
+    disclaimer: "داده‌ها هر چند ثانیه از API عمومی رسمی ULTRAMINT خوانده می‌شود (فقط بازارهای Social باز — Town حذف شده). هشدار مرورگر فقط وقتی این صفحه باز است کار می‌کند؛ آستانه و هشدارها روی همین دستگاه ذخیره می‌شوند. این ابزار توصیه مالی نیست.",
+    apiNote: "منبع: api.ultramint.xyz (عمومی و بی‌کلید)",
+    noResults: "موردی مطابق جستجو پیدا نشد.", baseline: "تنظیم شد — از این‌جا به بعد عبورها هشدار می‌دهند."
+  },
+  en: {
+    title: "Ultramint Pulse", langBtn: "فا",
+    thr: "Alert threshold", notif: "Enable browser alerts", notifOn: "Alerts enabled ✓",
+    notifDenied: "Permission denied — in-page alerts stay active",
+    notifUnsupported: "No notifications in this browser — in-page alerts stay active",
+    livemarkets: "Live markets", above: "Above threshold",
+    feed: "Recent alerts", clear: "Clear", feedEmpty: "No alerts yet.",
+    searchPh: "🔎 Search markets…",
+    sortprob: "Highest probability", sortclose: "Closing soon", sortactive: "Most active",
+    fAll: "All", fHot: "🔥 Above threshold",
+    hotBadge: "🔥 above threshold",
+    traders: "traders", trades: "trades", closesIn: "ends in {v}",
+    loading: "Loading live markets…",
+    error: "Fetch failed — retrying…",
+    offlineNote: "Live connection failed — showing the built-in snapshot (Dec 3, 2026). The page keeps retrying and switches to live data automatically.",
+    liveVia: "LIVE · via {r}",
+    snapMode: "SNAPSHOT · retrying ({n})",
+    diagTitle: "Connection diagnostics", diagBtn: "Test connection now", diagRunning: "testing relays…",
+    diagHint: "Shows exactly which relay this page uses to reach ULTRAMINT's public API. If every row is ✗, the current network blocks the relays — the built-in snapshot stays until one connects.",
+    stale: "Data is stale — check your connection",
+    updatedAgo: "updated {v} ago", updating: "updating…",
+    sec: "s", min: "m", hour: "h", day: "d",
+    crossToast: "🔥 “{name}” crossed your {thr}% threshold — now {now}%",
+    disclaimer: "Data is read every few seconds from ULTRAMINT's official public API (open Social markets only — Town excluded). Browser alerts work only while this page is open; your threshold and alert history are stored on this device. Not financial advice.",
+    apiNote: "source: api.ultramint.xyz (public, keyless)",
+    noResults: "No markets match your search.", baseline: "Set — crossings from now on will alert."
+  }
+};
+let lang = lsGet(LS.lang) || "en";
+const T = () => I18N[lang];
+const $ = id => document.getElementById(id);
+const fmtPct = p => (p * 100).toFixed(1).replace(/\.0$/, "") + "%";
+
+/* ============ transport: direct → CORS relays ============ */
+/* The API is CORS-allowlisted to ultramint.xyz only, and its pages send
+   x-frame-options: DENY — so a browser page cannot read it directly.
+   Public relays are the only browser-side live path: race them all,
+   first valid JSON wins and gets pinned (stored for next visits). */
+const PROXIES = [
+  ["direct", u => u],
+  ["allorigins", u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u)],
+  ["allorigins-get", u => "https://api.allorigins.win/get?url=" + encodeURIComponent(u)],
+  ["codetabs", u => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u)],
+  ["cors.eu.org", u => "https://cors.eu.org/" + u],
+  ["cors.workers.dev", u => "https://test.cors.workers.dev/?url=" + encodeURIComponent(u)],
+  ["cors.lol", u => "https://api.cors.lol/?url=" + encodeURIComponent(u)],
+  ["corsfix", u => "https://proxy.corsfix.com/?" + u],
+  ["whateverorigin", u => "https://whateverorigin.org/get?url=" + encodeURIComponent(u)]
+];
+let goodP = null;
+function unwrap(j) {
+  if (j && typeof j.contents === "string") { try { return JSON.parse(j.contents); } catch (e) { return j; } }
+  return j;
+}
+async function tryTransport(i, url, ctrl) {
+  const r = await fetch(PROXIES[i][1](url), { signal: ctrl.signal });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return unwrap(await r.json());
+}
+async function fetchJSON(url, timeoutMs = 9000) {
+  const ctrl = new AbortController();
+  const kill = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    if (goodP !== null) {                 // pinned relay: single fast request
+      try { return await tryTransport(goodP, url, ctrl); }
+      catch (e) { goodP = null; lsDel(LS.relay); }
+    }
+    const races = PROXIES.map((_, i) =>
+      tryTransport(i, url, ctrl).then(j => {
+        if (i > 0) { goodP = i; lsSet(LS.relay, i); }
+        return j;
+      }));
+    return await Promise.any(races);
+  } finally { clearTimeout(kill); }
+}
+
+/* ============ data layer ============ */
+const asList = payload => {
+  const d = payload && (payload.data || payload);
+  return (d && (d.markets || d)) || [];
+};
+async function fetchAllMarkets() {
+  let cursor = "", pages = 0, out = [];
+  while (pages < 10) {
+    const url = API + "/v1/markets?limit=100" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
+    const payload = await fetchJSON(url);
+    const d = payload && payload.data || {};
+    out = out.concat(d.markets || []);
+    cursor = d.next_cursor || "";
+    pages++;
+    if (!cursor) break;
+  }
+  return out;
+}
+let townIds = null, townIdsAt = 0;
+async function townMarketIds() {
+  if (townIds && Date.now() - townIdsAt < 600000) return townIds;
+  const ids = new Set();
+  try {
+    const tj = await fetchJSON(API + "/v1/towns");
+    const towns = (tj && tj.towns) || [];
+    for (const t of towns.slice(0, 12)) {
+      try {
+        const payload = await fetchJSON(API + "/v1/towns/" + t.slug + "/markets");
+        for (const m of asList(payload)) if (m.market_id) ids.add(m.market_id);
+      } catch (e) { /* a town failing must not break the board */ }
+    }
+  } catch (e) { /* towns are optional */ }
+  townIds = ids; townIdsAt = Date.now();
+  return ids;
+}
+function toView(m) {
+  const md = m.metadata || {};
+  const outcomes = (m.outcomes || []).map(o => ({
+    idx: String(o.outcome), label: o.label || String(o.outcome),
+    prob: Math.max(0, Math.min(1, (o.price_bps || 0) / 10000))
+  }));
+  return {
+    id: m.market_id, title: md.title || m.slug || m.market_id,
+    slug: m.slug, outcomes,
+    trades: m.trade_count || 0, traders: m.unique_bettors || 0,
+    close: parseInt(m.close_time || "0", 10) * 1000,
+    link: MARKET_URL + (m.slug || m.market_id)
+  };
+}
+const isListedOpen = m =>
+  m.trading_state === "open" && m.resolver_state === "none" &&
+  (m.metadata || {}).curation_state === "listed";
+
+/* ============ crossing engine (same semantics as the tested bot) ============ */
+let prev = {};           // "id:idx" -> prob, persisted so reload doesn't spam
+try { prev = JSON.parse(lsGet(LS.prev) || "{}"); } catch (e) { prev = {}; }
+let baselineNext = !lsGet(LS.prev); // first ever load = silent baseline
+function evaluateCrossings(views, thr) {
+  const fired = [];
+  if (baselineNext) { baselineNext = false; }
+  for (const v of views) for (const o of v.outcomes) {
+    const key = v.id + ":" + o.idx, p = prev[key];
+    if (!baselineNext && p !== undefined && p < thr && o.prob >= thr)
+      fired.push({ name: v.title + " — " + o.label, now: fmtPct(o.prob), prob: o.prob });
+  }
+  // persist new probs (this also re-arms outcomes that fell below the threshold)
+  const np = {};
+  for (const v of views) for (const o of v.outcomes) np[v.id + ":" + o.idx] = o.prob;
+  prev = np;
+  lsSet(LS.prev, JSON.stringify(np));
+  return fired;
+}
+
+/* ============ alerts (feed + toast + notification) ============ */
+let feed = [];
+try { feed = JSON.parse(lsGet(LS.feed) || "[]"); } catch (e) { feed = []; }
+function pushAlert(entry, when) {
+  feed.unshift({ t: when, txt: entry });
+  feed = feed.slice(0, 40);
+  lsSet(LS.feed, JSON.stringify(feed));
+  renderFeed();
+}
+function toast(msg) {
+  const el = document.createElement("div");
+  el.className = "toast"; el.textContent = msg;
+  $("toasts").appendChild(el);
+  setTimeout(() => el.remove(), 9000);
+}
+function notify(title, body) {
+  try {
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification(title, { body, tag: "pulse-" + Date.now() });
+    }
+  } catch (e) { /* in-page toast already fired */ }
+}
+
+/* ============ state & rendering ============ */
+let markets = [], lastOK = 0, fetching = false, errStreak = 0;
+let relayName = null, failCount = 0;
+let filterHot = false, sortMode = "prob";
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function dur(ms) {
+  if (!ms || ms <= 0) return "—";
+  const s = Math.max(0, Math.floor((ms - Date.now()) / 1000));
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  const t = T();
+  if (d > 0) return d + t.day + " " + h + t.hour;
+  if (h > 0) return h + t.hour + " " + m + t.min;
+  return m + t.min;
+}
+function render() {
+  const thr = getThr() / 100, q = ($("search").value || "").trim().toLowerCase();
+  let views = markets;
+  if (q) views = views.filter(v =>
+    v.title.toLowerCase().includes(q) ||
+    v.outcomes.some(o => o.label.toLowerCase().includes(q)));
+  if (filterHot) views = views.filter(v => v.outcomes.some(o => o.prob >= thr));
+  views = views.slice().sort((a, b) => {
+    const mx = v => Math.max(...v.outcomes.map(o => o.prob), 0);
+    if (sortMode === "close") return (a.close || 9e15) - (b.close || 9e15);
+    if (sortMode === "active") return b.trades - a.trades;
+    return mx(b) - mx(a);
+  });
+  $("nLive").textContent = markets.length;
+  $("nAbove").textContent = markets.filter(v => v.outcomes.some(o => o.prob >= thr)).length;
+  const hot = t => t >= thr ? "hotrow" : (t >= .5 ? "warn" : "");
+  $("list").innerHTML = views.length ? views.map(v => {
+    const isHot = v.outcomes.some(o => o.prob >= thr);
+    return `<div class="mkt${isHot ? " hot" : ""}">
+      ${isHot ? `<div class="badge">${esc(T().hotBadge)}</div>` : ""}
+      <h3>${esc(v.title)}</h3>
+      <div class="meta">
+        <span>👥 ${v.traders} ${esc(T().traders)}</span>
+        <span>🔁 ${v.trades} ${esc(T().trades)}</span>
+        <span>⏳ ${esc(T().closesIn.replace("{v}", dur(v.close)))}</span>
+        <a href="${esc(v.link)}" target="_blank" rel="noopener">ultramint ↗</a>
+      </div>
+      ${v.outcomes.map(o => `<div class="out ${hot(o.prob)}">
+        <span class="lbl" title="${esc(o.label)}">${esc(o.label)}</span>
+        <span class="bar"><span class="fill" style="width:${(o.prob * 100).toFixed(1)}%"></span></span>
+        <span class="pct">${fmtPct(o.prob)}</span>
+      </div>`).join("")}
+    </div>`;
+  }).join("") : `<div class="skeleton">${esc(T().noResults)}</div>`;
+}
+function renderFeed() {
+  const box = $("feed");
+  box.innerHTML = feed.length ? feed.map(f =>
+    `<div class="feeditem"><time>${esc(f.t)}</time><span>${esc(f.txt)}</span></div>`).join("")
+    : `<div class="feedempty">${esc(T().feedEmpty)}</div>`;
+}
+
+/* ============ refresh loop ============ */
+function setDot(cls) { $("livedot").className = "dot " + (cls || ""); }
+function updatePill() {
+  const el = $("connpill");
+  if (!el) return;
+  if (lastOK && !usingSnapshot) {
+    el.className = "pill live";
+    el.textContent = T().liveVia.replace("{r}", relayName || "direct");
+  } else {
+    el.className = "pill snap";
+    el.textContent = T().snapMode.replace("{n}", failCount);
+  }
+}
+function showErr(msg) { const b = $("errbox"); b.textContent = msg; b.classList.add("show"); }
+function hideErr() { $("errbox").classList.remove("show"); }
+let usingSnapshot = false;
+function showOfflineNotice() {
+  setDot("stale");
+  const b = $("offlinebox");
+  b.textContent = T().offlineNote;
+  b.classList.add("show");
+}
+function loadSnapshot(showNotice) {
+  if (usingSnapshot) return;
+  usingSnapshot = true;
+  markets = FALLBACK.markets.map(m => ({
+    id: m.s, title: m.t, slug: m.s, trades: m.tr, traders: m.u, close: m.c,
+    link: MARKET_URL + m.s,
+    outcomes: m.o.map((o, i) => ({ idx: String(i), label: o.l, prob: o.p }))
+  }));
+  render();
+  if (showNotice) showOfflineNotice();
+}
+async function refresh() {
+  if (fetching) return;
+  fetching = true; hideErr();
+  $("updated").textContent = T().updating;
+  try {
+    const [raw, towns] = await Promise.all([fetchAllMarkets(), townMarketIds()]);
+    const views = raw.filter(m => isListedOpen(m) && !towns.has(m.market_id)).map(toView)
+      .filter(v => v.outcomes.length > 0 && v.close > Date.now() - 86400000);
+    const thr = getThr() / 100;
+    markets = views;
+    const fired = evaluateCrossings(views, thr);
+    const now = new Date().toLocaleTimeString(lang === "fa" ? "fa-IR" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+    for (const f of fired) {
+      const msg = T().crossToast.replace("{name}", f.name).replace("{thr}", getThr()).replace("{now}", f.now);
+      toast(msg); notify("🔔 Ultramint Pulse", msg);
+      pushAlert(msg, now);
+    }
+    lastOK = Date.now(); errStreak = 0;
+    usingSnapshot = false;
+    relayName = goodP !== null ? PROXIES[goodP][0] : "direct";
+    $("offlinebox").classList.remove("show");
+    setDot(""); render(); renderAge(); updatePill();
+  } catch (e) {
+    errStreak++; failCount++;
+    if (usingSnapshot || !markets.length) {
+      loadSnapshot(true);
+      showOfflineNotice();
+      hideErr();
+      $("updated").textContent = T().stale;
+    } else {
+      setDot(errStreak >= 3 ? "stale" : "err");
+      showErr(T().error);
+    }
+    updatePill();
+  } finally {
+    fetching = false;
+    renderAge();
+  }
+}
+function renderAge() {
+  if (!lastOK) return;
+  const s = Math.floor((Date.now() - lastOK) / 1000);
+  const t = T();
+  const val = s < 60 ? s + " " + t.sec : Math.floor(s / 60) + " " + t.min;
+  $("updated").textContent = t.updatedAgo.replace("{v}", val);
+  if (s > 180 && markets.length) setDot("stale");
+}
+
+/* ============ ui wiring ============ */
+function getThr() {
+  const v = Math.max(1, Math.min(99, parseInt($("thr").value, 10) || 70));
+  return v;
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "fa" ? "rtl" : "ltr";
+  const t = T();
+  $("t_title").textContent = t.title;
+  $("langbtn").textContent = t.langBtn;
+  $("t_thr").textContent = t.thr;
+  $("t_notif").textContent = lsGet(LS.notif) === "on" ? t.notifOn : t.notif;
+  $("t_livemarkets").textContent = t.livemarkets;
+  $("t_above").textContent = t.above;
+  $("t_feed").textContent = t.feed;
+  $("t_clear").textContent = t.clear;
+  $("search").placeholder = t.searchPh;
+  $("t_sortprob").textContent = t.sortprob;
+  $("t_sortclose").textContent = t.sortclose;
+  $("t_sortactive").textContent = t.sortactive;
+  $("fAll").textContent = t.fAll;
+  $("fHot").textContent = t.fHot;
+  const sk = $("skel"); if (sk) sk.textContent = t.loading;
+  $("t_disclaimer").textContent = t.disclaimer;
+  $("apiNote").textContent = t.apiNote;
+  $("t_diag").textContent = t.diagTitle;
+  $("t_diagbtn").textContent = t.diagBtn;
+  const dh = $("diaghint"); if (dh) dh.textContent = t.diagHint;
+  document.title = t.title;
+  updatePill();
+  renderFeed();
+}
+$("langbtn").onclick = () => { lang = lang === "fa" ? "en" : "fa"; lsSet(LS.lang, lang); applyLang(); render(); renderAge(); };
+$("refreshbtn").onclick = refresh;
+$("fAll").onclick = () => { filterHot = false; $("fAll").className = "btn"; $("fHot").className = "btn ghost"; render(); };
+$("fHot").onclick = () => { filterHot = true; $("fHot").className = "btn"; $("fAll").className = "btn ghost"; render(); };
+$("search").oninput = render;
+$("sort").onchange = e => { sortMode = e.target.value; render(); };
+function setThrUI(v) { $("thr").value = v; $("thrRange").value = Math.max(5, Math.min(95, v)); }
+function onThrChange() {
+  const v = getThr();
+  lsSet(LS.thr, v);
+  baselineNext = true;               // no alert storm after a threshold change (same as the bot)
+  setThrUI(v);
+  render();
+  toast(T().baseline.replace("{v}", v));
+}
+$("thr").onchange = onThrChange;
+$("thrRange").oninput = e => { $("thr").value = e.target.value; };
+$("thrRange").onchange = e => { onThrChange(); };
+$("clearfeed").onclick = () => { feed = []; lsDel(LS.feed); renderFeed(); };
+$("notifbtn").onclick = async () => {
+  if (!("Notification" in window)) { toast(T().notifUnsupported); return; }
+  let p = Notification.permission;
+  if (p === "default") { try { p = await Notification.requestPermission(); } catch (e) { p = "denied"; } }
+  if (p === "granted") { lsSet(LS.notif, "on"); $("t_notif").textContent = T().notifOn; toast(T().notifOn); }
+  else { $("t_notif").textContent = T().notif; toast(T().notifDenied); }
+};
+$("interval").onchange = e => {
+  lsSet(LS.interval, e.target.value);
+  clearInterval(timer); timer = setInterval(tick, parseInt(e.target.value, 10) * 1000);
+};
+function tick() { if (document.visibilityState === "visible") refresh(); }
+let timer = null;
+
+/* ============ connection diagnostics ============ */
+async function runDiagnostics() {
+  const box = $("diag");
+  box.innerHTML = `<span class="feedempty">${esc(T().diagRunning)}</span>`;
+  const ctrl = new AbortController();
+  const kill = setTimeout(() => ctrl.abort(), 11000);   // shared budget: whole sweep ≤ ~11 s
+  const rows = [];
+  for (let i = 0; i < PROXIES.length; i++) {
+    const t0 = Date.now();
+    let stat;
+    try {
+      await tryTransport(i, API + "/v1/towns", ctrl);
+      stat = `<b class="ok">✓ ${Date.now() - t0}ms</b>`;
+      if (i > 0) { goodP = i; lsSet(LS.relay, i); }
+    } catch (e) {
+      const m = String((e && e.message) || e);
+      const short = /abort/i.test(m) ? "timeout" : m.slice(0, 30);
+      stat = `<b class="no">✗</b> ${esc(short)}`;
+    }
+    rows.push(`<div>${i === 0 ? "🌐" : "🛰️"} ${esc(PROXIES[i][0])}: ${stat}</div>`);
+  }
+  clearTimeout(kill);
+  box.innerHTML = rows.join("");
+  updatePill();
+  refresh();   // if a relay won the sweep, the board goes live immediately
+}
+$("diagbtn").onclick = runDiagnostics;
+
+/* init */
+setThrUI(lsGet(LS.thr) || 70);
+$("interval").value = lsGet(LS.interval) || "30";
+applyLang();
+loadSnapshot(false);   // instant first paint; live data replaces it when a relay connects
+const savedRelay = parseInt(lsGet(LS.relay) || "-1", 10);
+goodP = (savedRelay >= 1 && savedRelay < PROXIES.length) ? savedRelay : null;
+updatePill();
+timer = setInterval(tick, parseInt($("interval").value, 10) * 1000);
+setInterval(renderAge, 1000);
+refresh();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+</script>
+</body>
+</html>
